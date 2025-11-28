@@ -147,6 +147,7 @@ Donjon personnel de chaque joueur.
 - `id` : Identifiant unique
 - `userId` : Propriétaire du donjon (FK unique)
 - `name` : Nom personnalisable
+- `maxHP` : Vie du donjon selon le nombre de question * 20
 - `cosmeticTheme` : Thème visuel acheté
 - `damageBoost` : Boost de dégâts en % (achetable)
 
@@ -215,7 +216,7 @@ public enum HelpLevel {
 
 ---
 
-## 🔗 Cardinalités
+## Cardinalités
 
 | Relation | Type | Description |
 |----------|------|-------------|
@@ -227,7 +228,7 @@ public enum HelpLevel {
 
 ---
 
-## 🔒 Contraintes métier
+## Contraintes métier
 
 ### User
 - `username` doit être unique
@@ -252,9 +253,8 @@ public enum HelpLevel {
 ## 📈 Statistiques estimées
 
 - **Users** : ~10-50 pour la démo
-- **Questions** : ~2000-3000 (importées de l'API)
+- **Questions** : ~560 (importées de l'API)
 - **Boss** : 9 (créés au démarrage)
-- **Combats** : Variable selon l'activité
 
 ---
 
