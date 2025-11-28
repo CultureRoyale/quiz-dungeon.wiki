@@ -175,7 +175,7 @@ Historique des combats (PvE et PvP).
 
 ---
 
-## 🎯 Énumérations
+##  Énumérations
 
 ### Difficulty
 ```java
@@ -250,7 +250,7 @@ public enum HelpLevel {
 
 ---
 
-## 📈 Statistiques estimées
+## Statistiques estimées
 
 - **Users** : ~10-50 pour la démo
 - **Questions** : ~560 (importées de l'API)
