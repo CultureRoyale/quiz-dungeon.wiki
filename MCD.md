@@ -1,5 +1,3 @@
-# MCD - QuizRoyal
-
 ## Diagramme
 ```mermaid
 erDiagram
