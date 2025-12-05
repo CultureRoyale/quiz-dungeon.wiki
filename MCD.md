@@ -5,8 +5,10 @@
 erDiagram
     USER ||--|| DUNGEON : "possède"
     USER ||--o{ COMBAT : "participe"
-    USER }o--o{ QUESTION : "débloque"
-    DUNGEON }o--o{ QUESTION : "contient"
+    USER ||--o{ USER_QUESTION : "débloque"
+    QUESTION ||--o{ USER_QUESTION : "est_débloquée_par"
+    DUNGEON ||--o{ DUNGEON_QUESTION : "contient"
+    QUESTION ||--o{ DUNGEON_QUESTION : "est_dans"
     BOSS ||--o{ COMBAT : "est_combattu"
     
     USER {
@@ -19,6 +21,8 @@ erDiagram
         int currentHp
         int gold
         LocalDateTime createdAt
+        int attack "Transient"
+        LocalDateTime currentOpponentDungeonAssignedAt
     }
     
     QUESTION {
@@ -42,14 +46,15 @@ erDiagram
         String categories
         int nbCategories
         int goldReward
+        String imagePath
+        int attack
     }
     
     DUNGEON {
         Long id PK
         Long userId FK
         String name
-        String cosmeticTheme "TIKI-CHRISTMAS-SPOOKY-..."
-        int maxHP "20 x NB de questions"
+        String cosmeticTheme "default"
         int damageBoost
     }
     
@@ -91,49 +96,55 @@ Représente un joueur inscrit dans le jeu.
 - `id` : Identifiant unique
 - `username` : Nom d'utilisateur (unique)
 - `password` : Mot de passe hashé (BCrypt)
-- `level` : Niveau du joueur (commence à 1)
+- `level` : Niveau du joueur
 - `xp` : Points d'expérience actuels
-- `maxHp` : Points de vie maximum (100 + level * 10)
+- `maxHp` : Points de vie maximum
 - `currentHp` : Points de vie actuels
 - `gold` : Monnaie du jeu
+- `createdAt` : Date de création du compte
+- `attack` : Attaque du joueur (Transient, non stocké)
+- `currentOpponentDungeonAssignedAt` : Date d'assignation du donjon adverse actuel
 
 **Relations :**
 - 1 User possède 1 Dungeon (OneToOne)
 - 1 User peut avoir plusieurs Combat (OneToMany)
-- 1 User peut débloquer plusieurs Question (ManyToMany via UserQuestion)
+- 1 User peut débloquer plusieurs Question (OneToMany via UserQuestion)
+- 1 User a un Dungeon adverse assigné (ManyToOne)
 
 ---
 
 ### Question
-Questions importées depuis l'API QuizzAPI.
+Questions du jeu.
 
 **Attributs :**
 - `id` : Identifiant unique
-- `externalId` : ID de l'API QuizzAPI (unique)
+- `externalId` : ID externe (unique)
 - `questionText` : Texte de la question
 - `correctAnswer` : Bonne réponse
 - `badAnswer1/2/3` : Mauvaises réponses
-- `category` : Catégorie (musique, sport, science, etc.)
+- `category` : Catégorie (String)
 - `difficulty` : Difficulté (enum)
 
 **Relations :**
-- Peut être débloquée par plusieurs User (ManyToMany)
-- Peut être dans plusieurs Dungeon (ManyToMany)
+- Peut être débloquée par plusieurs User (via UserQuestion)
+- Peut être dans plusieurs Dungeon (via DungeonQuestion)
 
 ---
 
 ### Boss
-Boss à combattre sur la roadmap.
+Boss à combattre.
 
 **Attributs :**
 - `id` : Identifiant unique
 - `name` : Nom du boss
-- `position` : Position sur la roadmap (1-9, unique)
+- `position` : Position (unique)
 - `difficulty` : Difficulté (enum)
 - `maxHp` : Points de vie du boss
-- `categories` : Catégories de questions autorisées
-- `nbCategories` : Nombre de catégories (3, 6 ou 9)
+- `categories` : Catégories de questions autorisées (stocké en String)
+- `nbCategories` : Nombre de catégories
 - `goldReward` : Récompense en gold
+- `imagePath` : Chemin de l'image du boss
+- `attack` : Points d'attaque du boss
 
 **Relations :**
 - 1 Boss peut être combattu plusieurs fois (OneToMany avec Combat)
@@ -145,15 +156,14 @@ Donjon personnel de chaque joueur.
 
 **Attributs :**
 - `id` : Identifiant unique
-- `userId` : Propriétaire du donjon (FK unique)
-- `name` : Nom personnalisable
-- `maxHP` : Vie du donjon selon le nombre de question * 20
-- `cosmeticTheme` : Thème visuel acheté
-- `damageBoost` : Boost de dégâts en % (achetable)
+- `userId` : Propriétaire du donjon (FK)
+- `name` : Nom du donjon
+- `cosmeticTheme` : Thème visuel (défaut: "default")
+- `damageBoost` : Boost de dégâts (défaut: 0)
 
 **Relations :**
 - 1 Dungeon appartient à 1 User (OneToOne)
-- 1 Dungeon contient jusqu'à 20 Question (ManyToMany via DungeonQuestion)
+- 1 Dungeon contient plusieurs Question (OneToMany via DungeonQuestion)
 
 ---
 
@@ -169,7 +179,7 @@ Historique des combats (PvE et PvP).
 - `result` : Résultat (enum: VICTOIRE ou DEFAITE)
 - `damageDealt` : Dégâts infligés total
 - `hpLost` : HP perdus par l'attaquant
-- `goldEarned` : Gold gagné/perdu
+- `goldEarned` : Gold gagné
 - `xpEarned` : XP gagné
 - `timestamp` : Date et heure du combat
 
@@ -180,37 +190,54 @@ Historique des combats (PvE et PvP).
 ### Difficulty
 ```java
 public enum Difficulty {
-    FACILE,    // Questions simples, Boss 1-3
-    MOYEN,     // Questions moyennes, Boss 4-6
-    DIFFICILE  // Questions difficiles, Boss 7-9
+    FACILE,
+    MOYEN,
+    DIFFICILE
 }
 ```
 
 ### CombatType
 ```java
 public enum CombatType {
-    BOSS,  // Combat contre un boss de la roadmap
-    RAID   // Attaque du donjon d'un autre joueur
+    BOSS,
+    RAID
 }
 ```
 
 ### CombatResult
 ```java
 public enum CombatResult {
-    VICTOIRE,  // Combat gagné
-    DEFAITE    // Combat perdu
+    VICTOIRE,
+    DEFAITE
 }
 ```
 
-### HelpLevel (non stocké en BDD)
+### HelpLevel
 ```java
 public enum HelpLevel {
-    SANS_INDICE(10.0, 2.5),           // Max dégâts, min risque
-    TROIS_SUR_QUATRE(5.0, 5.0),       // Équilibré
-    TOUTES_REPONSES(2.5, 10.0);       // Min dégâts, max risque
+    NO_HELP(3.0),      // Max dégâts (x3)
+    FOUR_CHOICES(1.0), // Normal (x1)
+    TWO_CHOICES(0.5);  // Min dégâts (x0.5)
     
-    private final double damageDealt;
-    private final double damageTaken;
+    private final double damageMultiplier;
+}
+```
+
+### Category
+```java
+public enum Category {
+    MUSIQUE("musique"),
+    CULTURE_GENERALE("culture_generale"),
+    ART_LITTERATURE("art_litterature"),
+    TV_CINEMA("tv_cinema"),
+    ACTU_POLITIQUE("actu_politique"),
+    SPORT("sport"),
+    JEUX_VIDEOS("jeux_videos"),
+    HISTOIRE("histoire"),
+    GEOGRAPHIE("geographie"),
+    SCIENCE("science"),
+    GASTRONOMIE("gastronomie");
+    // ...
 }
 ```
 
@@ -223,8 +250,8 @@ public enum HelpLevel {
 | User → Dungeon | 1:1 | Chaque user a exactement 1 donjon |
 | User → Combat | 1:N | Un user peut avoir plusieurs combats |
 | Boss → Combat | 1:N | Un boss peut être combattu plusieurs fois |
-| User ↔ Question | N:N | Questions débloquées par le joueur |
-| Dungeon ↔ Question | N:N | Questions dans le donjon (max 20) |
+| User ↔ Question | N:N | Questions débloquées par le joueur (via UserQuestion) |
+| Dungeon ↔ Question | N:N | Questions dans le donjon (via DungeonQuestion) |
 
 ---
 
@@ -232,30 +259,16 @@ public enum HelpLevel {
 
 ### User
 - `username` doit être unique
-- `currentHp` ≤ `maxHp`
-- `level` > 0
-- `gold` ≥ 0
+- `password` length = 60 (BCrypt)
 
 ### Boss
-- `position` unique entre 1 et 9
-- `nbCategories` ∈ {3, 6, 9}
+- `position` unique
+- `categories` stockées en String
 
 ### Dungeon
 - `userId` unique (1 donjon par user)
-- Maximum 20 questions par donjon
 
 ### Combat
-- Si `type = BOSS` alors `bossId` NOT NULL
-- Si `type = RAID` alors `targetUserId` NOT NULL
-
----
-
-## Statistiques estimées
-
-- **Users** : ~10-50 pour la démo
-- **Questions** : ~560 (importées de l'API)
-- **Boss** : 9 (créés au démarrage)
-
----
-
-[← Retour à l'accueil](Home) | [Architecture →](Architecture)
+- `user_id` NOT NULL
+- `type` NOT NULL
+- `result` NOT NULL
