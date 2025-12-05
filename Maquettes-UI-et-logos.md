@@ -11,6 +11,10 @@
 - Utilisation de cartes pour représenter le boss
 <img heigth="512" alt="quiz html" src="https://github.com/user-attachments/assets/5d7f9372-3123-4168-8ee9-770c5362f6c1" />
 
-# Protype des logos
+# Prototype des logos
 - par Sylvain
+## Logos prototypes
 <img heigth="512" alt="logo prototype1" src="https://github.com/user-attachments/assets/5da9f00a-be16-4ba2-bba3-8d8524fd79d4" />
+
+## Logo final
+<img width="512" height="256" alt="Logo(15)" src="https://github.com/user-attachments/assets/6ac74d4f-2ea6-43f8-9d3c-5d1817b61476" />
