@@ -1,3 +1,5 @@
+# Wiki Quiz Dungeon
+
 ## Diagramme
 ```mermaid
 erDiagram
@@ -8,7 +10,10 @@ erDiagram
     DUNGEON ||--o{ DUNGEON_QUESTION : "contient"
     QUESTION ||--o{ DUNGEON_QUESTION : "est_dans"
     BOSS ||--o{ COMBAT : "est_combattu"
-    
+    USER ||--o{ USER_ACHIEVEMENT : "obtient"
+    ACHIEVEMENT ||--o{ USER_ACHIEVEMENT : "est_obtenu_par"
+    USER ||--o{ DUNGEON : "attaque_actuellement"
+
     USER {
         Long id PK
         String username UK
@@ -18,11 +23,14 @@ erDiagram
         int maxHp
         int currentHp
         int gold
+        int stolenGold
+        int bossKills
+        int dungeonsLooted
         LocalDateTime createdAt
         int attack "Transient"
         LocalDateTime currentOpponentDungeonAssignedAt
     }
-    
+
     QUESTION {
         Long id PK
         String externalId UK
@@ -34,7 +42,7 @@ erDiagram
         String category
         String difficulty "FACILE-MOYEN-DIFFICILE"
     }
-    
+
     BOSS {
         Long id PK
         String name
@@ -47,7 +55,7 @@ erDiagram
         String imagePath
         int attack
     }
-    
+
     DUNGEON {
         Long id PK
         Long userId FK
@@ -55,21 +63,21 @@ erDiagram
         String cosmeticTheme "default"
         int damageBoost
     }
-    
+
     USER_QUESTION {
         Long id PK
         Long userId FK
         Long questionId FK
         LocalDateTime unlockedAt
     }
-    
+
     DUNGEON_QUESTION {
         Long id PK
         Long dungeonId FK
         Long questionId FK
         int position
     }
-    
+
     COMBAT {
         Long id PK
         Long userId FK
@@ -82,6 +90,22 @@ erDiagram
         int goldEarned
         int xpEarned
         LocalDateTime timestamp
+    }
+
+    ACHIEVEMENT {
+        Long id PK
+        String name
+        String description
+        String iconPath
+        String conditionType
+        int conditionValue
+    }
+
+    USER_ACHIEVEMENT {
+        Long id PK
+        Long userId FK
+        Long achievementId FK
+        LocalDateTime unlockedAt
     }
 ```
 
@@ -99,6 +123,9 @@ Représente un joueur inscrit dans le jeu.
 - `maxHp` : Points de vie maximum
 - `currentHp` : Points de vie actuels
 - `gold` : Monnaie du jeu
+- `stolenGold` : Or volé aux autres joueurs
+- `bossKills` : Nombre de boss vaincus
+- `dungeonsLooted` : Nombre de donjons pillés
 - `createdAt` : Date de création du compte
 - `attack` : Attaque du joueur (Transient, non stocké)
 - `currentOpponentDungeonAssignedAt` : Date d'assignation du donjon adverse actuel
@@ -108,6 +135,7 @@ Représente un joueur inscrit dans le jeu.
 - 1 User peut avoir plusieurs Combat (OneToMany)
 - 1 User peut débloquer plusieurs Question (OneToMany via UserQuestion)
 - 1 User a un Dungeon adverse assigné (ManyToOne)
+- 1 User peut avoir plusieurs Achievement (OneToMany via UserAchievement)
 
 ---
 
@@ -183,6 +211,22 @@ Historique des combats (PvE et PvP).
 
 ---
 
+### Achievement
+Succès débloquables en jeu.
+
+**Attributs :**
+- `id` : Identifiant unique
+- `name` : Nom du succès
+- `description` : Description
+- `iconPath` : Chemin de l'icône
+- `conditionType` : Type de condition (ex: BOSS_KILLS)
+- `conditionValue` : Valeur requise
+
+**Relations :**
+- 1 Achievement peut être obtenu par plusieurs User (via UserAchievement)
+
+---
+
 ##  Énumérations
 
 ### Difficulty
@@ -250,6 +294,8 @@ public enum Category {
 | Boss → Combat | 1:N | Un boss peut être combattu plusieurs fois |
 | User ↔ Question | N:N | Questions débloquées par le joueur (via UserQuestion) |
 | Dungeon ↔ Question | N:N | Questions dans le donjon (via DungeonQuestion) |
+| User ↔ Achievement | N:N | Succès obtenus par le joueur (via UserAchievement) |
+| User → Dungeon (Opponent) | N:1 | Un user a un donjon adverse assigné |
 
 ---
 
@@ -270,3 +316,10 @@ public enum Category {
 - `user_id` NOT NULL
 - `type` NOT NULL
 - `result` NOT NULL
+
+### UserQuestion
+- Unique contrainte sur `user_id` et `question_id`
+
+### DungeonQuestion
+- Unique contrainte sur `dungeon_id` et `question_id`
+- Unique contrainte sur `dungeon_id` et `position`
